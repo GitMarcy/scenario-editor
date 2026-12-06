@@ -352,6 +352,11 @@ a.btn { display: inline-block; text-decoration: none; }
   resize: none; overflow: hidden; outline: none; background: transparent;
   color: transparent; caret-color: var(--text); -webkit-appearance: none; appearance: none;
 }
+/* iPhoneのtextareaは padding:0 でも文字の左右に3pxの余白が残り、入力中の文字がマス目から右にずれるので、
+   その分だけ左に寄せて幅を足す（transform なので offsetLeft は変わらず、うっすら出す字の位置はそのまま） */
+@supports (-webkit-touch-callout: none) {
+  .cells textarea { width: calc(20.5em + 6px); transform: translateX(-3px); }
+}
 .t-togaki textarea { padding-left: 3em; }
 .t-hashira textarea, .t-serifu textarea { padding-left: 1em; text-indent: -1em; }
 /* 柱の前の空き行（組版で入る1行）の分だけ下げる */
