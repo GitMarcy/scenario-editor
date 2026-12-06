@@ -301,6 +301,8 @@ a.btn { display: inline-block; text-decoration: none; }
   display: grid; grid-template-columns: 28px 20em 1.6em; align-items: start;
   font-family: var(--paper-font); line-height: var(--lh);
   font-size: min(20px, calc((100cqi - 30px) / 21.6));
+  /* iPhoneのSafariは文字を整数pxに丸めて描くので、端数があると1字ごとにマス目からずれが溜まる。整数pxに切り捨てる */
+  font-size: round(down, min(20px, calc((100cqi - 30px) / 21.6)), 1px);
   /* ヒラギノのカナの字詰めが効くとマス目からずれ、行末のぶら下げも20字目に入って見えるので止める */
   font-kerning: none;
 }
