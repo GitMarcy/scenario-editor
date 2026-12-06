@@ -186,6 +186,7 @@ a.btn { display: inline-block; text-decoration: none; }
 }
 .char-actions button:disabled { opacity: .35; cursor: default; }
 .char-actions .del { color: var(--accent); }
+.age-tcy { margin-bottom: 12px; }
 .add-char { display: block; margin: 0 auto 16px; }
 
 /* ツールバー */

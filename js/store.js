@@ -53,6 +53,7 @@ function newScript() {
     updatedAt: Date.now(),
     cover: { subtitle: '', title: '', author: '' },
     characters: [],
+    ageTcy: true, // 人物表の年齢を縦中横にする（この項目がない古い作品も縦中横にする）
     blocks: firstBlocks(),
     backCover: { text: '' },
   };
@@ -65,6 +66,7 @@ function normalizeImported(data) {
     ...base,
     cover: { ...base.cover, ...(data.cover || {}) },
     characters: normalizeCharacters(data.characters),
+    ageTcy: data.ageTcy !== false,
     blocks: normalizeBlocks(data),
     backCover: { ...base.backCover, ...(data.backCover || {}) },
   };

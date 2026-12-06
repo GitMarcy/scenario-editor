@@ -165,8 +165,15 @@ function characterNames(characters) {
     .filter(n => n.name);
 }
 
-// 人物表に印刷する1行「名前（年齢）職業」。名前のふりがなはルビにする
-function characterLine(c) {
-  const name = c.name.trim(), age = c.age.trim(), job = c.job.trim();
+// 年齢。tcy なら2〜4桁の数字を縦中横（^16^）にする（全角で書いた数字も半角にする）。
+// すでに ^ で縦中横にしてある年齢はそのまま
+function ageText(age, tcy) {
+  if (!tcy || /[\^＾]/.test(age)) return age;
+  return age.replace(/(?<![0-9０-９])[0-9０-９]{2,4}(?![0-9０-９])/g, d => `^${toHalf(d)}^`);
+}
+
+// 人物表に印刷する1行「名前（年齢）職業」。名前のふりがなはルビにする。ageTcy なら年齢を縦中横にする
+function characterLine(c, ageTcy) {
+  const name = c.name.trim(), age = ageText(c.age.trim(), ageTcy), job = c.job.trim();
   return rubyMarkup(name, c.nameRuby.trim()) + (age ? `（${age}）` : '') + (job ? (age || !name ? '' : '　') + job : '');
 }

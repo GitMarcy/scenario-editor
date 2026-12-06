@@ -251,6 +251,7 @@ function fillEditor() {
   fields.subtitle.value = doc.cover.subtitle;
   fields.title.value = doc.cover.title;
   fields.author.value = doc.cover.author;
+  $('#age-tcy').checked = doc.ageTcy !== false;
   renderCharacters();
   fields.back.value = doc.backCover.text;
   updateTitle();
@@ -287,6 +288,9 @@ fields.back.oninput = () => { doc.backCover.text = fields.back.value; scheduleSa
 // ---------- 人物 ----------
 
 const charList = $('#char-list');
+
+// 人物表の年齢を縦中横にするか（作品ごとに保存。人物表の印刷と「名前と年齢をコピー」に使う）
+$('#age-tcy').onchange = e => { doc.ageTcy = e.target.checked; scheduleSave(); };
 
 function renderCharacters() {
   // 人物が一人もいないときは、すぐ書きはじめられるよう空の欄を1人分出しておく（空の欄は台本には出ない）
@@ -348,7 +352,7 @@ charList.addEventListener('click', e => {
   const c = doc.characters[i];
   // 本文の初登場で書く「田中蓮（２５）」。ふりがながあれば ｜田中蓮《たなかれん》（２５） にする
   if (act === 'copy') {
-    const name = c.name.trim(), age = c.age.trim();
+    const name = c.name.trim(), age = ageText(c.age.trim(), doc.ageTcy !== false);
     if (!name) return toast('名前を入力してください');
     const s = rubyMarkup(name, c.nameRuby.trim()) + (age ? `（${age}）` : '');
     navigator.clipboard.writeText(s).then(() => toast(`コピーしました：${s}`),

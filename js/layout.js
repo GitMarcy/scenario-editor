@@ -81,8 +81,8 @@ function layoutBody(blocks) {
   return lines;
 }
 
-function layoutCharacters(characters) {
-  const entries = (characters || []).map(characterLine).filter(Boolean);
+function layoutCharacters(characters, ageTcy) {
+  const entries = (characters || []).map(c => characterLine(c, ageTcy)).filter(Boolean);
   if (!entries.length) return [];
   const lines = [{ indent: 3, chars: [...'人　物'], rubies: [] }];
   for (const e of entries) lines.push(...wrap(toFull(e), 1, 2));
@@ -100,7 +100,7 @@ function chunk(arr, n) {
 function buildSheets(doc) {
   const sheets = [{ kind: 'cover', ...doc.cover }];
 
-  const chHalves = chunk(layoutCharacters(doc.characters), LINES_PER_HALF);
+  const chHalves = chunk(layoutCharacters(doc.characters, doc.ageTcy !== false), LINES_PER_HALF);
   for (let k = 0; k < chHalves.length; k += 2) {
     sheets.push({ kind: 'grid', halves: [
       { lines: chHalves[k], nombre: null },

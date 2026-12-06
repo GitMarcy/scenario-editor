@@ -267,7 +267,7 @@ function docxDocument(doc) {
       pPr: markSize(40), body: docxText('　'.repeat(7) + t, '<w:sz w:val="40"/><w:szCs w:val="40"/>'),
     })),
   ];
-  const chars = layoutCharacters(doc.characters).map(l => ({ body: docxLine(l) }));
+  const chars = layoutCharacters(doc.characters, doc.ageTcy !== false).map(l => ({ body: docxLine(l) }));
   if (chars.length) chars[0].pPr = '<w:pageBreakBefore/>';
 
   const body = docxScenarioBody(doc.blocks);
