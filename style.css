@@ -366,6 +366,14 @@ a.btn { display: inline-block; text-decoration: none; }
   position: absolute; z-index: 2; pointer-events: none; white-space: pre;
   color: var(--muted); opacity: .45;
 }
+/* iPhone・iPadでは本物のカーソルを透明にし、マスの中央に自前のカーソルを出す（app.js の drawCaret） */
+.ios-caret .cells textarea { caret-color: transparent; }
+.fake-caret {
+  position: absolute; z-index: 2; pointer-events: none;
+  width: 2px; height: 1.2em; margin: calc((var(--lh) - 1.2em) / 2) 0 0 -1px;
+  background: var(--text); animation: caret-blink 1s step-end .5s infinite;
+}
+@keyframes caret-blink { 50% { opacity: 0; } }
 .cells textarea::placeholder { color: var(--muted); font-family: var(--ui-font); font-size: 13px; }
 /* 入力中の段落はtextareaの文字を出し、それ以外は組版どおりの表示を出す */
 .blk:focus-within textarea { color: var(--text); }

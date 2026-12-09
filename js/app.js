@@ -512,6 +512,38 @@ function updateCaret() {
   }
   $('#caret-pos').textContent = `P${Math.floor(g / LINES_PER_HALF) + 1}・${g % LINES_PER_HALF + 1}行目 ／ 全${total}P`;
   fitText($('#caret-pos'));
+  drawCaret();
+}
+
+// iPhone・iPadのSafariは、行間の広いtextareaのカーソルを行の高さいっぱいの長さで、字の下端から上に伸ばして描くので、
+// 行間の半分だけ上の行にはみ出して見える。本物のカーソルは透明にし（.ios-caret）、マスの中央に自前のカーソルを描く
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+if (IOS) document.documentElement.classList.add('ios-caret');
+const caretEl = document.createElement('span');
+caretEl.className = 'fake-caret';
+caretEl.setAttribute('aria-hidden', 'true');
+
+function drawCaret() {
+  if (!IOS) return;
+  const ta = blockTa(cur);
+  if (!ta || document.activeElement !== ta || ta.selectionStart !== ta.selectionEnd) return caretEl.remove();
+  // 写しのカーソルの位置に幅0の印を置いて、折り返しも含めた位置を測る（inline-block なら offsetTop が行の上になる）
+  const cs = getComputedStyle(ta);
+  const m = document.createElement('div');
+  for (const p of MIRROR_PROPS) m.style[p] = cs[p];
+  Object.assign(m.style, { position: 'absolute', left: '-9999px', top: '0', visibility: 'hidden', padding: `0 ${cs.paddingRight} 0 ${cs.paddingLeft}` });
+  const mark = document.createElement('span');
+  mark.style.display = 'inline-block';
+  m.append(ta.value.slice(0, ta.selectionStart), mark);
+  document.body.append(m);
+  caretEl.style.left = ta.offsetLeft + mark.offsetLeft + 'px';
+  caretEl.style.top = ta.offsetTop + mark.offsetTop + 'px';
+  m.remove();
+  // 動かすたびに点滅をはじめからにする（動かしている間は消えないように）
+  caretEl.style.animation = 'none';
+  if (caretEl.parentElement !== ta.parentElement) ta.parentElement.append(caretEl);
+  void caretEl.offsetWidth;
+  caretEl.style.animation = '';
 }
 
 // ツールバーの説明や位置の表示は、狭い画面で収まらないときは途中で切らずに隠す
@@ -640,6 +672,7 @@ blocksEl.addEventListener('focusout', e => {
   e.target.style.textIndent = '';
   nameGhost.remove();
   closeGhost.remove();
+  caretEl.remove();
 });
 document.addEventListener('selectionchange', () => {
   if (document.activeElement?.closest?.('#body-blocks')) updateCaret();
