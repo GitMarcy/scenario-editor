@@ -527,17 +527,20 @@ function drawCaret() {
   if (!IOS) return;
   const ta = blockTa(cur);
   if (!ta || document.activeElement !== ta || ta.selectionStart !== ta.selectionEnd) return caretEl.remove();
-  // 写しのカーソルの位置に幅0の印を置いて、折り返しも含めた位置を測る（inline-block なら offsetTop が行の上になる）
+  // 写しのカーソルの位置に幅0の印を置いて、折り返しも含めた位置を測る。
+  // 印は行の高さいっぱいにして行の上にそろえ（中身のない inline-block は字の並びの線に乗り、行の上より上下にずれる）、
+  // 念のため行の高さの倍数に丸める
   const cs = getComputedStyle(ta);
+  const lh = parseFloat(cs.lineHeight);
   const m = document.createElement('div');
   for (const p of MIRROR_PROPS) m.style[p] = cs[p];
   Object.assign(m.style, { position: 'absolute', left: '-9999px', top: '0', visibility: 'hidden', padding: `0 ${cs.paddingRight} 0 ${cs.paddingLeft}` });
   const mark = document.createElement('span');
-  mark.style.display = 'inline-block';
+  Object.assign(mark.style, { display: 'inline-block', width: '0', height: lh + 'px', verticalAlign: 'top' });
   m.append(ta.value.slice(0, ta.selectionStart), mark);
   document.body.append(m);
   caretEl.style.left = ta.offsetLeft + mark.offsetLeft + 'px';
-  caretEl.style.top = ta.offsetTop + mark.offsetTop + 'px';
+  caretEl.style.top = ta.offsetTop + Math.round(mark.offsetTop / lh) * lh + 'px';
   m.remove();
   // 動かすたびに点滅をはじめからにする（動かしている間は消えないように）
   caretEl.style.animation = 'none';
