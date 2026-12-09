@@ -351,6 +351,7 @@ a.btn { display: inline-block; text-decoration: none; }
   width: 20.5em; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0;
   font: inherit; line-height: inherit; letter-spacing: 0;
   font-variant-east-asian: full-width; font-kerning: none;
+  word-spacing: var(--space-fix, 0); /* 半角スペースも1マスにする（app.js の fitSpaceWidth） */
   white-space: pre-wrap; line-break: anywhere; word-break: break-all;
   resize: none; overflow: hidden; outline: none; background: transparent;
   color: transparent; caret-color: var(--text); -webkit-appearance: none; appearance: none;

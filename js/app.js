@@ -515,6 +515,18 @@ function updateCaret() {
   drawCaret();
 }
 
+// 入力中の段落（textarea）では、半角英数は font-variant-east-asian: full-width で全角の幅になるが、
+// 半角スペースだけは細いままなので、後ろの字がマス目からずれる（組版では全角スペースになるので1マス空く）。
+// 全角スペースとの幅の差を測って、半角スペースの後ろに空ける（word-spacing。style.css の --space-fix）
+function fitSpaceWidth() {
+  const ctx = document.createElement('canvas').getContext('2d');
+  ctx.font = `100px ${getComputedStyle(document.documentElement).getPropertyValue('--paper-font')}`;
+  const gap = (ctx.measureText('　').width - ctx.measureText(' ').width) / 100;
+  if (gap > 0 && gap < 1) document.documentElement.style.setProperty('--space-fix', gap.toFixed(4) + 'em');
+}
+fitSpaceWidth();
+document.fonts?.ready.then(fitSpaceWidth);
+
 // iPhone・iPadのSafariは、行間の広いtextareaのカーソルを行の高さいっぱいの長さで、字の下端から上に伸ばして描くので、
 // 行間の半分だけ上の行にはみ出して見える。本物のカーソルは透明にし（.ios-caret）、マスの中央に自前のカーソルを描く
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
@@ -1036,7 +1048,7 @@ $('#toolbar').addEventListener('touchstart', e => {
 // 入力中の段落は textarea の文字がそのまま見えるので、ブラウザが折り返した見た目どおりに動かす。
 // 同じ書式の写しを作り、カーソルを置ける位置ごとに行（top）と横の位置（left）を測る
 const MIRROR_PROPS = ['boxSizing', 'width', 'paddingLeft', 'paddingRight', 'fontFamily', 'fontSize', 'fontWeight',
-  'fontVariantEastAsian', 'fontKerning', 'letterSpacing', 'lineHeight', 'textIndent', 'whiteSpace', 'lineBreak', 'wordBreak', 'overflowWrap'];
+  'fontVariantEastAsian', 'fontKerning', 'letterSpacing', 'wordSpacing', 'lineHeight', 'textIndent', 'whiteSpace', 'lineBreak', 'wordBreak', 'overflowWrap'];
 
 function caretPositions(ta) {
   const cs = getComputedStyle(ta);
