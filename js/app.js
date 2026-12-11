@@ -811,6 +811,53 @@ blocksEl.addEventListener('click', e => {
   focusBlock(el ? indexOf(el) : doc.blocks.length - 1);
 });
 
+// 入力していない段落に見えているのは組版した文字で、その上に透明なtextareaが重なっている。
+// textareaの中の文字はルビ・縦中横の記号や柱の空白を含み、折り返しの位置も禁則処理と違うので、
+// ブラウザが決めるカーソルの位置は、見えている字の位置からずれる。
+// 押したときに見えていた字のマスを覚えておき、離したあとでそのマスに当たる元の文字列の位置へカーソルを置き直す
+let tapCell = null;
+blocksEl.addEventListener('pointerdown', e => {
+  tapCell = null;
+  const ta = e.target;
+  if (selecting || rubyMode || ta.tagName !== 'TEXTAREA' || ta === document.activeElement) return;
+  const r = ta.closest('.cells').getBoundingClientRect();
+  tapCell = { ta, x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() };
+});
+blocksEl.addEventListener('click', e => {
+  const tap = tapCell;
+  tapCell = null;
+  if (!tap || e.target !== tap.ta || performance.now() - tap.t > 1500) return;
+  const ta = tap.ta;
+  if (document.activeElement !== ta || ta.selectionStart !== ta.selectionEnd) return; // ドラッグで範囲を選んだときはそのまま
+  const pos = rawPosAt(indexOf(ta), tap.x, tap.y);
+  if (pos != null) {
+    ta.setSelectionRange(pos, pos);
+    updateCaret();
+  }
+});
+
+// 段落iの組版で、左上から (x, y) px のマスの前に当たる元の文字列の位置
+function rawPosAt(i, x, y) {
+  const gs = layout.rows[i];
+  const b = doc.blocks[i];
+  if (!gs?.length) return null;
+  const st = getComputedStyle(blockEl(i));
+  const lh = parseFloat(st.lineHeight), em = parseFloat(st.fontSize);
+  const row = Math.max(0, Math.min(gs.length - 1, Math.floor(y / lh)));
+  const lines = gs.map(g => layout.lines[g]);
+  if (lines[row].type === 'blank') return 0;
+  let p = 0;
+  for (let k = 0; k < row; k++) p += lines[k].chars.length;
+  const l = lines[row];
+  p += Math.max(0, Math.min(l.chars.length, Math.round(x / em - l.indent)));
+  const map = rubyMap(i);
+  if (p >= map.length || !map[p]) return b.text.length;
+  const c = map[p];
+  // ルビの親文字の頭なら「｜」の前に置く
+  if (c.m && map[p - 1]?.m !== c.m) return c.m.index;
+  return c.at;
+}
+
 // 改行した次の段落の種類。柱・ト書き・セリフの次はト書き
 function nextType(type) {
   return type ? 'togaki' : null;
