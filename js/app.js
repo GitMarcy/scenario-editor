@@ -828,7 +828,9 @@ window.addEventListener('blur', () => {
   awayFrom = { ta, start: ta.selectionStart, end: ta.selectionEnd };
   ta.blur();
 });
-window.addEventListener('pointerdown', () => { pressedSinceBack = true; }, true);
+for (const type of ['pointerdown', 'pointerup', 'mousedown']) {
+  window.addEventListener(type, () => { pressedSinceBack = true; }, true);
+}
 window.addEventListener('focus', () => {
   const away = awayFrom;
   awayFrom = null;
@@ -847,25 +849,41 @@ window.addEventListener('focus', () => {
 // textareaの中の文字はルビ・縦中横の記号や柱の空白を含み、折り返しの位置も禁則処理と違うので、
 // ブラウザが決めるカーソルの位置は、見えている字の位置からずれる。
 // 押したときに見えていた字のマスを覚えておき、離したあとでそのマスに当たる元の文字列の位置へカーソルを置き直す
-let tapCell = null;
-blocksEl.addEventListener('pointerdown', e => {
-  tapCell = null;
+let tapCell = null, tapGen = 0, keyedAfter = 0;
+document.addEventListener('keydown', () => { keyedAfter = performance.now(); }, true);
+function startTap(e) {
   const ta = e.target;
-  if (selecting || rubyMode || ta.tagName !== 'TEXTAREA' || ta === document.activeElement) return;
+  if (selecting || rubyMode || ta.tagName !== 'TEXTAREA' || ta === document.activeElement) return null;
   const r = ta.closest('.cells').getBoundingClientRect();
-  tapCell = { ta, x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() };
-});
-blocksEl.addEventListener('click', e => {
+  return { ta, x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() };
+}
+blocksEl.addEventListener('pointerdown', e => { tapCell = startTap(e); });
+// 別のウィンドウから戻るときのクリックでは、押したことが届かず離したことだけが届くことがある
+blocksEl.addEventListener('pointerup', e => { if (!tapCell) tapCell = startTap(e); });
+blocksEl.addEventListener('click', () => {
   const tap = tapCell;
   tapCell = null;
   // 段落がずれて離した位置が別の段落になると、クリックは本文の欄で起きるので、押したtextareaかどうかは見ない
   if (!tap || performance.now() - tap.t > 1500) return;
   const ta = tap.ta;
-  if (document.activeElement !== ta || ta.selectionStart !== ta.selectionEnd) return; // ドラッグで範囲を選んだときはそのまま
-  const pos = rawPosAt(indexOf(ta), tap.x, tap.y);
-  if (pos != null) {
+  if (document.activeElement === ta && ta.selectionStart !== ta.selectionEnd) return; // ドラッグで範囲を選んだときはそのまま
+  const pos = rawPosAt(indexOf(ta), tap.x, tap.y) ?? ta.value.length;
+  const place = () => {
+    if (!ta.isConnected) return;
+    ta.focus({ preventScroll: true });
     ta.setSelectionRange(pos, pos);
     updateCaret();
+  };
+  place();
+  // 別のウィンドウから戻るときのクリックでは、ブラウザがあとから前に入力していた段落へ入力を戻すことがあるので、
+  // しばらくのあいだ、押した段落から外れていたら戻す
+  // （そのあいだに別の段落を押したり、キーで段落を移ったりしたら、そちらを優先する）
+  const gen = ++tapGen;
+  for (const ms of [50, 150, 300]) {
+    setTimeout(() => {
+      if (gen !== tapGen || tapCell || keyedAfter > tap.t) return;
+      if (document.activeElement !== ta && document.activeElement?.closest?.('#body-blocks')) place();
+    }, ms);
   }
 });
 
