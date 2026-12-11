@@ -798,16 +798,23 @@ function revealCaretBlock() {
 }
 blocksEl.addEventListener('focusin', () => setTimeout(revealCaretBlock, 350)); // キーボードが出てから
 
-// 余白やバッジを押したら、そのブロック（なければ最後のブロック）を編集
+// 余白やバッジを押したら、そのブロック（なければ最後のブロック）を編集。
+// 押したときに入力中の段落が終わると、その段落の高さが変わって下の段落が上下にずれ、
+// 離したときには別の段落の上にいることがある。クリックは押した段落と離した段落の共通の親（本文の欄）で起き、
+// 段落の外を押したと見なされて最後の段落へ飛んでしまうので、押したときの段落を使う
+let downBlk = null;
+blocksEl.addEventListener('pointerdown', e => { downBlk = e.target.closest('.blk'); }, true);
 blocksEl.addEventListener('click', e => {
+  const down = downBlk;
+  downBlk = null;
   if (selecting) {
     if (dragged) dragged = false;
     else selectBlock(e.target.closest('.blk'));
     return;
   }
   if (rubyMode) return tapRubyChar(e.target.closest('.ch'));
-  if (e.target.tagName === 'TEXTAREA') return;
-  const el = e.target.closest('.blk');
+  if (e.target.tagName === 'TEXTAREA' || (down && down.querySelector('textarea') === document.activeElement)) return;
+  const el = down || e.target.closest('.blk');
   focusBlock(el ? indexOf(el) : doc.blocks.length - 1);
 });
 
@@ -826,7 +833,8 @@ blocksEl.addEventListener('pointerdown', e => {
 blocksEl.addEventListener('click', e => {
   const tap = tapCell;
   tapCell = null;
-  if (!tap || e.target !== tap.ta || performance.now() - tap.t > 1500) return;
+  // 段落がずれて離した位置が別の段落になると、クリックは本文の欄で起きるので、押したtextareaかどうかは見ない
+  if (!tap || performance.now() - tap.t > 1500) return;
   const ta = tap.ta;
   if (document.activeElement !== ta || ta.selectionStart !== ta.selectionEnd) return; // ドラッグで範囲を選んだときはそのまま
   const pos = rawPosAt(indexOf(ta), tap.x, tap.y);
