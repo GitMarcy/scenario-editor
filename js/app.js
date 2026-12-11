@@ -424,7 +424,12 @@ function refreshLayout(all = false, changed = -1) {
   lines.forEach((l, g) => rows[l.block].push(g));
   layout = { lines, rows };
 
+  // 空の段落（改行しただけ）は組版では行にならないが、編集画面では1行分あるので、
+  // そこに書いたら何行目になるか（前までの行数＋前に続く空の段落の数）で区切りを出す
+  let before = 0, emptyRun = 0;
   rows.forEach((gs, i) => {
+    const virtual = gs.length ? -1 : before + emptyRun;
+    if (gs.length) { before += gs.length; emptyRun = 0; } else emptyRun++;
     const el = blockEl(i);
     el.classList.toggle('gap', gs.length > 0 && lines[gs[0]].type === 'blank');
     if (all || i === changed) {
@@ -445,9 +450,10 @@ function refreshLayout(all = false, changed = -1) {
       }).join('');
     }
     // 半ページ（10行）ごとの区切り。偶数ノンブルの次からB5の次の紙
-    const marks = gs.filter(g => g % LINES_PER_HALF === 0).map(g => {
+    const at = virtual >= 0 ? [[virtual, 0]] : gs.map(g => [g, lines[g].row]);
+    const marks = at.filter(([g]) => g % LINES_PER_HALF === 0).map(([g, row]) => {
       const n = g / LINES_PER_HALF + 1;
-      return `<div class="pmark${n % 2 ? ' sheet' : ''}" style="top:calc(${lines[g].row} * var(--lh))"><span>P${n}</span></div>`;
+      return `<div class="pmark${n % 2 ? ' sheet' : ''}" style="top:calc(${row} * var(--lh))"><span>P${n}</span></div>`;
     }).join('');
     if (el.dataset.marks !== marks) {
       el.dataset.marks = marks;
