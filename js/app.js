@@ -820,30 +820,30 @@ blocksEl.addEventListener('click', e => {
 
 // 別のウィンドウやアプリへ移っても、ブラウザは入力中の段落を覚えていて、戻ったときにその段落へ入力を戻す。
 // そのため戻るときに別の段落を押しても、元の段落に戻ってしまう（高さが変わって下の段落がずれることもある）。
-// 離れるときに入力をいったん終えておき、戻ったときに段落を押さなかったら（⌘+Tabなど）、元の位置に入力を戻す
-let awayFrom = null, pressedSinceBack = false;
+// 入力が戻ると、入力中の段落を見える所まで送る処理（revealCaretBlock）で画面もその段落まで飛ぶ。
+// また、macOSでは別のアプリから戻るときの1回目のクリックがページに届かないことがあり、押した段落がわからない。
+// そこで離れるときに入力をいったん終えておき、戻ったあと何も押さずにキーを打ち始めたら（⌘+Tabで戻ったときなど）、
+// 元の段落の元の位置に入力を戻して、そのキーをそこに入れる
+let awayFrom = null;
 window.addEventListener('blur', () => {
   const ta = document.activeElement;
   if (ta?.tagName !== 'TEXTAREA' || !ta.closest('#body-blocks')) return;
   awayFrom = { ta, start: ta.selectionStart, end: ta.selectionEnd };
   ta.blur();
 });
-for (const type of ['pointerdown', 'pointerup', 'mousedown']) {
-  window.addEventListener(type, () => { pressedSinceBack = true; }, true);
-}
-window.addEventListener('focus', () => {
+// どこかを押したり、ほかの欄に入力が移ったりしたら、元の段落には戻さない
+window.addEventListener('pointerdown', () => { awayFrom = null; }, true);
+document.addEventListener('focusin', () => { awayFrom = null; });
+document.addEventListener('keydown', e => {
   const away = awayFrom;
+  if (!away || e.metaKey || e.ctrlKey || e.altKey || ['Shift', 'Meta', 'Control', 'Alt', 'CapsLock', 'Tab', 'Escape'].includes(e.key)) return;
+  const a = document.activeElement;
+  if ((a && a !== document.body) || !away.ta.isConnected || $('#view-edit').hidden) return;
   awayFrom = null;
-  if (!away || IOS) return; // iPhone・iPadはキーボードが勝手に出ないよう戻さない
-  pressedSinceBack = false;
-  setTimeout(() => {
-    if (pressedSinceBack || !away.ta.isConnected || $('#view-edit').hidden) return;
-    const a = document.activeElement;
-    if (a && a !== document.body) return;
-    away.ta.focus({ preventScroll: true });
-    away.ta.setSelectionRange(away.start, away.end);
-  }, 200);
-});
+  // キーを押している途中で入力欄に移ると、その文字は移った先に入る
+  away.ta.focus();
+  away.ta.setSelectionRange(away.start, away.end);
+}, true);
 
 // 入力していない段落に見えているのは組版した文字で、その上に透明なtextareaが重なっている。
 // textareaの中の文字はルビ・縦中横の記号や柱の空白を含み、折り返しの位置も禁則処理と違うので、
