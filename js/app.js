@@ -523,12 +523,20 @@ function updateCaret() {
 
 // 入力中の段落（textarea）では、半角英数は font-variant-east-asian: full-width で全角の幅になるが、
 // 半角スペースだけは細いままなので、後ろの字がマス目からずれる（組版では全角スペースになるので1マス空く）。
-// 全角スペースとの幅の差を測って、半角スペースの後ろに空ける（word-spacing。style.css の --space-fix）
+// 全角スペースとの幅の差を測って、半角スペースの後ろに空ける（word-spacing。style.css の --space-fix）。
+// PCのChromeなどでは full-width の指定で半角スペースも全角の幅になるので、textarea と同じ指定の要素で実際の幅を測る
+// （canvas では full-width が効かず、差を足しすぎて空きすぎる）
 function fitSpaceWidth() {
-  const ctx = document.createElement('canvas').getContext('2d');
-  ctx.font = `100px ${getComputedStyle(document.documentElement).getPropertyValue('--paper-font')}`;
-  const gap = (ctx.measureText('　').width - ctx.measureText(' ').width) / 100;
-  if (gap > 0 && gap < 1) document.documentElement.style.setProperty('--space-fix', gap.toFixed(4) + 'em');
+  const probe = document.createElement('span');
+  probe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font-size:100px;letter-spacing:0;' +
+    'font-variant-east-asian:full-width;font-kerning:none;font-family:var(--paper-font)';
+  document.body.append(probe);
+  const width = s => { probe.textContent = s; return probe.getBoundingClientRect().width; };
+  const gap = (width('　　') - width('　 ')) / 100;
+  probe.remove();
+  const root = document.documentElement.style;
+  if (gap > 0.01 && gap < 1) root.setProperty('--space-fix', gap.toFixed(4) + 'em');
+  else root.removeProperty('--space-fix');
 }
 fitSpaceWidth();
 document.fonts?.ready.then(fitSpaceWidth);

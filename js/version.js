@@ -1,3 +1,3 @@
 // 更新のたびにここだけ書き換える。sw.js のキャッシュ名と一覧の下の表示に使う
-const APP_VERSION = 'v72';
-const APP_UPDATED = '2026.12.11 18:29';
+const APP_VERSION = 'v73';
+const APP_UPDATED = '2026.12.11 18:40';
