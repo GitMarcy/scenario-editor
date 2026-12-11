@@ -818,6 +818,31 @@ blocksEl.addEventListener('click', e => {
   focusBlock(el ? indexOf(el) : doc.blocks.length - 1);
 });
 
+// 別のウィンドウやアプリへ移っても、ブラウザは入力中の段落を覚えていて、戻ったときにその段落へ入力を戻す。
+// そのため戻るときに別の段落を押しても、元の段落に戻ってしまう（高さが変わって下の段落がずれることもある）。
+// 離れるときに入力をいったん終えておき、戻ったときに段落を押さなかったら（⌘+Tabなど）、元の位置に入力を戻す
+let awayFrom = null, pressedSinceBack = false;
+window.addEventListener('blur', () => {
+  const ta = document.activeElement;
+  if (ta?.tagName !== 'TEXTAREA' || !ta.closest('#body-blocks')) return;
+  awayFrom = { ta, start: ta.selectionStart, end: ta.selectionEnd };
+  ta.blur();
+});
+window.addEventListener('pointerdown', () => { pressedSinceBack = true; }, true);
+window.addEventListener('focus', () => {
+  const away = awayFrom;
+  awayFrom = null;
+  if (!away || IOS) return; // iPhone・iPadはキーボードが勝手に出ないよう戻さない
+  pressedSinceBack = false;
+  setTimeout(() => {
+    if (pressedSinceBack || !away.ta.isConnected || $('#view-edit').hidden) return;
+    const a = document.activeElement;
+    if (a && a !== document.body) return;
+    away.ta.focus({ preventScroll: true });
+    away.ta.setSelectionRange(away.start, away.end);
+  }, 200);
+});
+
 // 入力していない段落に見えているのは組版した文字で、その上に透明なtextareaが重なっている。
 // textareaの中の文字はルビ・縦中横の記号や柱の空白を含み、折り返しの位置も禁則処理と違うので、
 // ブラウザが決めるカーソルの位置は、見えている字の位置からずれる。
